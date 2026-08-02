@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Samarkand Tour — путеводитель по Самарканду</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  :root{
+    --teal-900:#0d3b3e;
+    --teal-700:#146b6e;
+    --teal-500:#1f9a95;
+    --teal-300:#5fc6bd;
+    --sand-100:#faf6ec;
+    --sand-200:#f1e8d2;
+    --sand-300:#e4d4ab;
+    --terracotta:#c96a3c;
+    --terracotta-dark:#a44e28;
+    --ink:#22302f;
+    --ink-soft:#5b6a68;
+    --white:#ffffff;
+    --shadow:0 8px 24px rgba(13,59,62,.12);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:"Segoe UI",Roboto,-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--sand-100);
+    color:var(--ink);
+    line-height:1.55;
+  }
+  a{color:inherit;}
+  img{max-width:100%;display:block;}
+  h1,h2,h3,h4{margin:0 0 .4em;font-weight:700;letter-spacing:-.01em;}
+  p{margin:0 0 1em;}
+  .container{max-width:1180px;margin:0 auto;padding:0 24px;}
+  .section{padding:64px 0;}
+  .section-head{max-width:640px;margin:0 auto 36px;text-align:center;}
+  .eyebrow{
+    display:inline-block;color:var(--terracotta);font-weight:700;font-size:.78rem;
+    letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px;
+  }
+  .section-head h2{font-size:1.9rem;color:var(--teal-900);}
+  .section-head p{color:var(--ink-soft);}
+
+  /* HEADER */
+  header{
+    position:sticky;top:0;z-index:1000;background:rgba(250,246,236,.92);
+    backdrop-filter:blur(6px);border-bottom:1px solid var(--sand-300);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:1180px;margin:0 auto;}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;color:var(--teal-900);text-decoration:none;}
+  .logo-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--teal-500),var(--terracotta));display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.1rem;}
+  nav.links{display:flex;gap:22px;flex-wrap:wrap;}
+  nav.links a{font-size:.92rem;font-weight:600;color:var(--teal-900);text-decoration:none;opacity:.8;}
+  nav.links a:hover{opacity:1;}
+  .fav-pill{
+    display:flex;align-items:center;gap:6px;background:var(--teal-900);color:#fff;padding:8px 14px;
+    border-radius:999px;font-size:.85rem;font-weight:700;text-decoration:none;white-space:nowrap;
+  }
+  .menu-toggle{display:none;background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--teal-900);}
+
+  /* HERO */
+  .hero{
+    background:radial-gradient(circle at 20% 20%, rgba(31,154,149,.18), transparent 55%),
+               radial-gradient(circle at 85% 15%, rgba(201,106,60,.16), transparent 45%),
+               var(--sand-100);
+    padding:72px 0 40px;text-align:center;
+  }
+  .hero h1{font-size:2.6rem;color:var(--teal-900);max-width:760px;margin:0 auto .3em;}
+  .hero p.lead{font-size:1.1rem;color:var(--ink-soft);max-width:600px;margin:0 auto 28px;}
+  .hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;}
+  .btn{
+    padding:12px 22px;border-radius:10px;font-weight:700;text-decoration:none;font-size:.95rem;
+    border:2px solid transparent;cursor:pointer;transition:transform .15s ease;display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn-primary{background:var(--terracotta);color:#fff;}
+  .btn-primary:hover{background:var(--terracotta-dark);}
+  .btn-ghost{background:transparent;border-color:var(--teal-700);color:var(--teal-700);}
+  .stat-row{display:flex;justify-content:center;gap:38px;flex-wrap:wrap;margin-top:40px;color:var(--teal-900);}
+  .stat-row div{text-align:center;}
+  .stat-row strong{display:block;font-size:1.5rem;}
+  .stat-row span{font-size:.8rem;color:var(--ink-soft);}
+
+  /* MAP SECTION */
+  .map-wrap{
+    display:grid;grid-template-columns:340px 1fr;gap:20px;background:var(--white);
+    border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--sand-300);
+  }
+  #map{height:560px;width:100%;}
+  .map-list{max-height:560px;overflow-y:auto;border-right:1px solid var(--sand-200);}
+  .map-list-item{
+    padding:16px 18px;border-bottom:1px solid var(--sand-200);cursor:pointer;display:flex;gap:12px;
+    align-items:flex-start;transition:background .15s;
+  }
+  .map-list-item:hover,.map-list-item.active{background:var(--sand-200);}
+  .map-list-item .num{
+    flex:none;width:28px;height:28px;border-radius:50%;background:var(--teal-700);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;
+  }
+  .map-list-item h4{font-size:.95rem;margin:0 0 3px;color:var(--teal-900);}
+  .map-list-item .meta{font-size:.78rem;color:var(--ink-soft);}
+  .leaflet-popup-content{margin:12px 14px;min-width:230px;}
+  .popup-card img{width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px;background:var(--sand-200);}
+  .popup-card h4{margin:0 0 4px;color:var(--teal-900);font-size:1rem;}
+  .popup-meta{font-size:.8rem;color:var(--ink-soft);margin-bottom:8px;}
+  .popup-meta div{margin-bottom:2px;}
+  .popup-actions{display:flex;gap:8px;margin-top:8px;}
+  .popup-actions a,.popup-actions button{
+    font-size:.78rem;font-weight:700;padding:7px 10px;border-radius:7px;border:none;cursor:pointer;text-decoration:none;
+  }
+  .popup-actions .go{background:var(--teal-700);color:#fff;}
+  .popup-actions .fav{background:var(--sand-200);color:var(--terracotta-dark);}
+  .popup-actions .fav.active{background:var(--terracotta);color:#fff;}
+
+  /* CARDS GRID (generic) */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;}
+  .card{
+    background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+    border:1px solid var(--sand-300);display:flex;flex-direction:column;
+  }
+  .card .thumb{height:150px;background:linear-gradient(135deg,var(--teal-300),var(--teal-700));position:relative;}
+  .card .thumb img{width:100%;height:100%;object-fit:cover;}
+  .card .thumb .tag{position:absolute;top:10px;left:10px;background:rgba(13,59,62,.75);color:#fff;font-size:.7rem;padding:4px 8px;border-radius:6px;font-weight:700;}
+  .card .body{padding:16px 18px;flex:1;display:flex;flex-direction:column;}
+  .card h4{color:var(--teal-900);font-size:1.02rem;}
+  .card .meta-line{font-size:.8rem;color:var(--ink-soft);margin-bottom:4px;}
+  .card .desc{font-size:.85rem;color:var(--ink-soft);flex:1;}
+  .card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+  .heart-btn{
+    background:var(--sand-200);border:none;width:34px;height:34px;border-radius:50%;cursor:pointer;
+    font-size:1rem;color:var(--terracotta-dark);display:flex;align-items:center;justify-content:center;
+  }
+  .heart-btn.active{background:var(--terracotta);color:#fff;}
+  .price-badge{font-size:.78rem;font-weight:700;color:var(--teal-700);}
+
+  /* ROUTES */
+  .route-tabs{display:flex;justify-content:center;gap:10px;margin-bottom:26px;flex-wrap:wrap;}
+  .route-tab{padding:10px 20px;border-radius:999px;border:2px solid var(--sand-300);background:var(--white);cursor:pointer;font-weight:700;font-size:.88rem;color:var(--teal-900);}
+  .route-tab.active{background:var(--teal-700);border-color:var(--teal-700);color:#fff;}
+  .route-panel{display:none;background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;border:1px solid var(--sand-300);}
+  .route-panel.active{display:block;}
+  .day-block{padding:14px 0;border-bottom:1px dashed var(--sand-300);}
+  .day-block:last-child{border-bottom:none;}
+  .day-block h4{color:var(--terracotta-dark);font-size:.95rem;margin-bottom:6px;}
+
+  /* EVENTS */
+  .month-filters{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:26px;}
+  .month-chip{padding:7px 14px;border-radius:999px;border:1px solid var(--sand-300);background:var(--white);font-size:.8rem;font-weight:700;cursor:pointer;color:var(--teal-900);}
+  .month-chip.active{background:var(--terracotta);color:#fff;border-color:var(--terracotta);}
+  .event-row{display:flex;gap:16px;background:var(--white);border:1px solid var(--sand-300);border-radius:12px;padding:16px 18px;margin-bottom:12px;align-items:center;}
+  .event-date{flex:none;width:64px;text-align:center;background:var(--sand-200);border-radius:10px;padding:8px 4px;color:var(--teal-900);}
+  .event-date strong{display:block;font-size:1.2rem;}
+  .event-date span{font-size:.7rem;text-transform:uppercase;color:var(--ink-soft);}
+  .event-body h4{margin:0 0 3px;color:var(--teal-900);font-size:1rem;}
+  .event-body p{margin:0;font-size:.85rem;color:var(--ink-soft);}
+
+  /* TRANSPORT */
+  .transport-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;}
+  .transport-card{background:var(--white);border:1px solid var(--sand-300);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);}
+  .transport-card h3{color:var(--teal-900);font-size:1.05rem;}
+  .transport-card ul{margin:0;padding-left:20px;color:var(--ink-soft);font-size:.9rem;}
+  .transport-card li{margin-bottom:8px;}
+  table.dist{width:100%;border-collapse:collapse;font-size:.85rem;}
+  table.dist th,table.dist td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--sand-200);}
+  table.dist th{color:var(--teal-900);}
+
+  /* FAVORITES / MY TRIP */
+  #favorites-empty{color:var(--ink-soft);text-align:center;padding:30px;}
+  .fav-list{display:flex;flex-direction:column;gap:10px;}
+  .fav-item{display:flex;justify-content:space-between;align-items:center;background:var(--white);border:1px solid var(--sand-300);border-radius:10px;padding:12px 16px;}
+  .fav-item .cat{font-size:.72rem;text-transform:uppercase;color:var(--terracotta-dark);font-weight:700;}
+  .fav-remove{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:1.1rem;}
+  .trip-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;}
+
+  footer{background:var(--teal-900);color:#cfe6e4;padding:40px 0 24px;margin-top:40px;}
+  footer .container{display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;}
+  footer h4{color:#fff;font-size:.95rem;}
+  footer p, footer a{font-size:.85rem;color:#9fc4c1;text-decoration:none;}
+  .foot-bottom{text-align:center;font-size:.78rem;color:#6f9491;margin-top:30px;}
+
+  .badge-note{
+    background:var(--sand-200);border:1px dashed var(--terracotta);color:var(--terracotta-dark);
+    font-size:.82rem;padding:10px 16px;border-radius:10px;margin-bottom:22px;
+  }
+
+  @media(max-width:900px){
+    .map-wrap{grid-template-columns:1fr;}
+    #map{height:380px;order:1;}
+    .map-list{order:2;max-height:320px;}
+    .transport-grid{grid-template-columns:1fr;}
+    nav.links{display:none;position:absolute;top:64px;left:0;right:0;background:var(--sand-100);flex-direction:column;padding:16px 24px;border-bottom:1px solid var(--sand-300);}
+    nav.links.open{display:flex;}
+    .menu-toggle{display:block;}
+    .hero h1{font-size:2rem;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a href="#top" class="logo"><span class="logo-mark">S</span> Samarkand Tour</a>
+    <nav class="links" id="navLinks">
+      <a href="#map-section">Карта</a>
+      <a href="#attractions">Достопримечательности</a>
+      <a href="#hotels">Отели и кухня</a>
+      <a href="#routes">Маршруты</a>
+      <a href="#events">События</a>
+      <a href="#transport">Транспорт и советы</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="#trip" class="fav-pill">♥ Мой маршрут <span id="favCount">0</span></a>
+      <button class="menu-toggle" id="menuToggle">☰</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="container">
+    <span class="eyebrow">Самарканд · Узбекистан</span>
+    <h1>Всё для поездки в Самарканд — в одном месте</h1>
+    <p class="lead">Карта города, достопримечательности с часами и ценами, отели, маршруты по дням, события и полезные советы — чтобы не открывать десять вкладок в телефоне.</p>
+    <div class="hero-actions">
+      <a href="#map-section" class="btn btn-primary">Открыть карту города</a>
+      <a href="#routes" class="btn btn-ghost">Подобрать маршрут</a>
+    </div>
+    <div class="stat-row">
+      <div><strong>6</strong><span>ключевых объектов на карте</span></div>
+      <div><strong>3</strong><span>готовых маршрута (1 / 3 / 7 дней)</span></div>
+      <div><strong>100%</strong><span>бесплатно, без регистрации</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MAP ===================== -->
+<section class="section" id="map-section">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Главное</span>
+      <h2>Интерактивная карта Самарканда</h2>
+      <p>Выберите точку в списке или на карте — увидите фото, часы работы, стоимость входа и сможете сразу проложить маршрут.</p>
+    </div>
+    <div class="map-wrap">
+      <div class="map-list" id="mapList"></div>
+      <div id="map"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ATTRACTIONS CARDS ===================== -->
+<section class="section" id="attractions" style="background:var(--sand-200);">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Достопримечательности</span>
+      <h2>6 главных объектов старого города</h2>
+      <p>Адрес, часы работы и стоимость входа под каждым объектом — данные структурированы, чтобы их было легко обновлять и добавлять новые места.</p>
+    </div>
+    <div class="grid" id="attractionsGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== HOTELS & FOOD ===================== -->
+<section class="section" id="hotels">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Где жить и что есть</span>
+      <h2>Отели, рестораны и локальная кухня</h2>
+      <p>Пока это ознакомительная подборка вручную — на следующем этапе добавим фильтры по цене/району и привязку к карте (Google Places / Booking).</p>
+    </div>
+    <div class="badge-note">Этап «Каталоги» из дорожной карты: здесь появятся фильтры, отзывы и live-данные о наличии номеров.</div>
+    <div class="grid" id="hotelsGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== ROUTES ===================== -->
+<section class="section" id="routes" style="background:var(--sand-200);">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Маршруты</span>
+      <h2>Готовый план на 1, 3 или 7 дней</h2>
+      <p>Выберите длительность поездки — маршрут уже собран из достопримечательностей на карте.</p>
+    </div>
+    <div class="route-tabs" id="routeTabs"></div>
+    <div id="routePanels"></div>
+  </div>
+</section>
+
+<!-- ===================== EVENTS ===================== -->
+<section class="section" id="events">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Календарь</span>
+      <h2>События и фестивали</h2>
+      <p>Список ведётся вручную кураторами; отфильтруйте по месяцу поездки.</p>
+    </div>
+    <div class="month-filters" id="monthFilters"></div>
+    <div id="eventsList"></div>
+  </div>
+</section>
+
+<!-- ===================== TRANSPORT ===================== -->
+<section class="section" id="transport" style="background:var(--sand-200);">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Практическая информация</span>
+      <h2>Транспорт и локальные советы</h2>
+    </div>
+    <div class="transport-grid">
+      <div class="transport-card">
+        <h3>Как добраться</h3>
+        <ul>
+          <li><strong>Из Ташкента:</strong> скоростной поезд «Афросиёб» (~2 ч 10 мин) или «Шарк» (~3,5 ч) до вокзала Самарканда. Билеты — на сайте/в приложении Uzbekistan Railways, разбирают быстро, берите заранее.</li>
+          <li><strong>Из аэропорта Самарканда:</strong> такси до центра — 10–15 минут.</li>
+          <li><strong>По городу:</strong> Yandex Go и inDrive работают стабильно и дешевле уличного такси — ставьте точку на этой карте как пункт назначения.</li>
+          <li><strong>Пешком:</strong> Регистан, Гур-Эмир, Биби-Ханым, Сиабский базар и Шахи-Зинда находятся в пределах 15–25 минут ходьбы друг от друга (см. таблицу).</li>
+        </ul>
+      </div>
+      <div class="transport-card">
+        <h3>Расстояния пешком от Регистана</h3>
+        <table class="dist" id="distTable">
+          <thead><tr><th>Объект</th><th>По прямой</th><th>≈ пешком</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="transport-card">
+        <h3>Виза и валюта</h3>
+        <ul>
+          <li>Гражданам многих стран (включая РФ, ЕС, Казахстан) виза для короткого визита не требуется — уточняйте актуальный список перед поездкой.</li>
+          <li>Валюта — узбекский сум (UZS). Карты принимают в отелях и крупных ресторанах, на базаре и в такси лучше иметь наличные.</li>
+          <li>Обмен валюты — в банках и обменных пунктах в центре, курс в аэропорту обычно хуже.</li>
+        </ul>
+      </div>
+      <div class="transport-card">
+        <h3>Этикет и советы</h3>
+        <ul>
+          <li>При входе в мечети и мавзолеи — закрытые плечи и колени, женщинам иногда предлагают платок.</li>
+          <li>На Сиабском базаре торг уместен, особенно при покупке нескольких товаров сразу.</li>
+          <li>Лучшее время для визита — апрель–июнь и сентябрь–октябрь: тепло, но без летнего зноя.</li>
+          <li>Многие памятники продают билеты «территория» отдельно от «с подъёмом на минарет/купол» — уточняйте на кассе.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FAVORITES / MY TRIP ===================== -->
+<section class="section" id="trip">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Избранное</span>
+      <h2>Мой маршрут</h2>
+      <p>Нажимайте ♥ на карточках или в карте — сохранённые места появятся здесь. Данные хранятся только в этом браузере (localStorage), без регистрации.</p>
+    </div>
+    <div id="favoritesEmpty" style="display:none;" ></div>
+    <p id="favorites-empty">Пока ничего не сохранено — добавьте места из карты или карточек выше.</p>
+    <div class="fav-list" id="favList"></div>
+    <div class="trip-actions" id="tripActions" style="display:none;">
+      <button class="btn btn-primary" id="exportTxt">Скачать маршрут (.txt)</button>
+      <button class="btn btn-ghost" id="printTrip">Распечатать</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>
+      <h4>Samarkand Tour</h4>
+      <p>Прототип единого путеводителя по Самарканду: карта, объекты, маршруты, события и советы в одном месте.</p>
+    </div>
+    <div>
+      <h4>Разделы</h4>
+      <p><a href="#map-section">Карта</a></p>
+      <p><a href="#routes">Маршруты</a></p>
+      <p><a href="#transport">Транспорт</a></p>
+    </div>
+    <div>
+      <h4>Источники данных</h4>
+      <p>Координаты — Wikipedia/Wikidata. Фото — Wikipedia API (Wikimedia Commons).</p>
+    </div>
+  </div>
+  <div class="foot-bottom">MVP-версия · карта на Leaflet + OpenStreetMap · без API-ключей</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* =========================================================
+   DATA LAYER — легко вынести в отдельный JSON/CMS позже
+   ========================================================= */
+const ATTRACTIONS = [
+  {
+    id:"registan",
+    name:"Регистан",
+    category:"Архитектурный ансамбль",
+    lat:39.6547, lng:66.9758,
+    hours:"08:00–19:00 (лето до 20:00) ежедневно",
+    price:"~50 000 сум (территория) · подъём на минарет — отдельный билет",
+    address:"Registon ko'chasi, Самарканд",
+    wiki:"Registan",
+    desc:"Главная площадь города с тремя медресе XV–XVII вв. Лучшее время для фото — раннее утро или закат, вечером — подсветка."
+  },
+  {
+    id:"gur-emir",
+    name:"Гур-Эмир",
+    category:"Мавзолей",
+    lat:39.6489, lng:66.9748,
+    hours:"08:00–19:00 ежедневно",
+    price:"~35 000 сум",
+    address:"Amir Temur ko'chasi, Самарканд",
+    wiki:"Gur-e-Amir",
+    desc:"Мавзолей Амира Темура и Тимуридов с бирюзовым ребристым куполом — один из образцов для мавзолея Тадж-Махал."
+  },
+  {
+    id:"bibi-khanym",
+    name:"Мечеть Биби-Ханым",
+    category:"Мечеть",
+    lat:39.6606, lng:66.9792,
+    hours:"08:00–19:00 ежедневно",
+    price:"~30 000 сум",
+    address:"рядом с Сиабским базаром, Самарканд",
+    wiki:"Bibi-Khanym_Mosque",
+    desc:"Одна из крупнейших мечетей средневековой Средней Азии, построена по легенде в честь любимой жены Тимура."
+  },
+  {
+    id:"siyob-bazaar",
+    name:"Сиабский базар",
+    category:"Рынок",
+    lat:39.6595, lng:66.9805,
+    hours:"07:00–19:00 ежедневно",
+    price:"Вход свободный",
+    address:"напротив мечети Биби-Ханым, Самарканд",
+    wiki:"Siyob_Bazaar",
+    desc:"Колоритный восточный рынок: сухофрукты, лепёшки нон, специи, восточные сладости. Отличное место для сувениров и торга."
+  },
+  {
+    id:"shahi-zinda",
+    name:"Шахи-Зинда",
+    category:"Некрополь",
+    lat:39.6631, lng:66.9878,
+    hours:"08:00–19:00 ежедневно",
+    price:"~30 000 сум",
+    address:"Shohizinda ko'chasi, Самарканд",
+    wiki:"Shah-i-Zinda",
+    desc:"«Улица» мавзолеев XI–XV веков, покрытых бирюзовой и синей майоликой — один из самых фотогеничных ансамблей города."
+  },
+  {
+    id:"ulugbek",
+    name:"Обсерватория Улугбека",
+    category:"Музей / памятник науки",
+    lat:39.6706, lng:66.9917,
+    hours:"09:00–18:00 ежедневно",
+    price:"~25 000 сум (+ музей)",
+    address:"Toshkent yo'li, Самарканд",
+    wiki:"Ulugh_Beg_Observatory",
+    desc:"Остатки крупнейшей средневековой обсерватории, построенной внуком Тимура — учёным-астрономом Улугбеком."
+  }
+];
+
+const HOTELS = [
+  {name:"Registan Plaza Hotel", type:"Отель · 4★", area:"Старый город", price:"от $60/ночь", desc:"5 минут пешком до площади Регистан, завтрак включён."},
+  {name:"Boutique Hotel Emir", type:"Отель · бутик", area:"Центр", price:"от $45/ночь", desc:"Небольшой семейный отель с внутренним двориком в традиционном стиле."},
+  {name:"Ресторан \"Old City\"", type:"Ресторан · узбекская кухня", area:"Рядом с Сиабским базаром", price:"$5–10 за блюдо", desc:"Плов, шашлык, самса — популярен у туристов, столики у мечети Биби-Ханым."},
+  {name:"Караван-чайхана", type:"Чайхана", area:"Регистан", price:"$3–7 за блюдо", desc:"Атмосферное место для лагмана и зелёного чая после прогулки по площади."}
+];
+
+const ROUTES = {
+  "1": {label:"1 день", days:[
+    {title:"День 1 — главные символы города", items:["09:00 — Регистан (2 ч)","11:30 — Гур-Эмир (45 мин)","13:00 — обед в чайхане рядом","14:30 — Биби-Ханым + Сиабский базар (1,5 ч)","16:30 — Шахи-Зинда на закате"]}
+  ]},
+  "3": {label:"3 дня", days:[
+    {title:"День 1 — Регистан и центр", items:["Регистан","Гур-Эмир","Сиабский базар","Вечер — площадь с подсветкой"]},
+    {title:"День 2 — Религия и наука", items:["Биби-Ханым","Шахи-Зинда","Обсерватория Улугбека","Вечер — прогулка по набережной Сиаба"]},
+    {title:"День 3 — Свободный день", items:["Музеи по выбору","Шопинг сувениров","Мастер-класс по плову или гончарному делу"]}
+  ]},
+  "7": {label:"7 дней", days:[
+    {title:"Дни 1–3 — Самарканд (см. маршрут на 3 дня)", items:["См. вкладку «3 дня» выше"]},
+    {title:"День 4 — однодневная поездка", items:["Шахрисабз (родина Тимура) — 2 ч в одну сторону"]},
+    {title:"Дни 5–7 — Бухара", items:["Переезд на Афросиёб (~1,5 ч)","Ляби-Хауз, Пои-Калян, медресе Мир-и-Араб","Свободное время и возвращение"]}
+  ]}
+};
+
+const EVENTS = [
+  {date:"21 марта", month:"Март", title:"Навруз", desc:"Праздник весны и обновления — народные гуляния, музыка, плов на площадях."},
+  {date:"май (даты меняются)", month:"Май", title:"Sharq Taronalari (не каждый год)", desc:"Международный фестиваль музыки Востока на площади Регистан."},
+  {date:"сентябрь", month:"Сентябрь", title:"Фестиваль Шёлкового пути", desc:"Ярмарки ремёсел, дегустации плова, выступления мастеров народного творчества."},
+  {date:"1 сентября", month:"Сентябрь", title:"День независимости Узбекистана", desc:"Праздничные мероприятия по всей стране, включая Самарканд."},
+  {date:"октябрь", month:"Октябрь", title:"Фестиваль плова", desc:"Локальный кулинарный фестиваль с дегустациями и мастер-классами."}
+];
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+const favKey = "samarkand_tour_favorites";
+function getFavorites(){ try{ return JSON.parse(localStorage.getItem(favKey)) || []; }catch(e){ return []; } }
+function saveFavorites(list){ localStorage.setItem(favKey, JSON.stringify(list)); renderFavorites(); updateFavCount(); }
+function isFav(id){ return getFavorites().some(f=>f.id===id); }
+function toggleFav(item){
+  let list = getFavorites();
+  if(list.some(f=>f.id===item.id)){ list = list.filter(f=>f.id!==item.id); }
+  else { list.push(item); }
+  saveFavorites(list);
+}
+function updateFavCount(){ document.getElementById("favCount").textContent = getFavorites().length; }
+
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371000, toRad=d=>d*Math.PI/180;
+  const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
+  const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+/* =========================================================
+   MAP
+   ========================================================= */
+const map = L.map('map', {scrollWheelZoom:false}).setView([39.658,66.980], 14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+const markerIcon = L.divIcon({
+  className:'', html:'<div style="background:#a44e28;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);"></div>',
+  iconSize:[16,16], iconAnchor:[8,16]
+});
+
+const markersById = {};
+
+function buildPopupHTML(a){
+  return `
+    <div class="popup-card" data-id="${a.id}">
+      <img src="" alt="${a.name}" data-wiki-img="${a.wiki}">
+      <h4>${a.name}</h4>
+      <div class="popup-meta">
+        <div>🕒 ${a.hours}</div>
+        <div>🎫 ${a.price}</div>
+        <div>📍 ${a.address}</div>
+      </div>
+      <p style="font-size:.82rem;color:#5b6a68;margin:0 0 6px;">${a.desc}</p>
+      <div class="popup-actions">
+        <a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}">Маршрут →</a>
+        <button class="fav ${isFav(a.id)?'active':''}" onclick="toggleFav({id:'${a.id}',name:'${a.name}',category:'Достопримечательность'});this.classList.toggle('active');">${isFav(a.id)?'♥ В избранном':'♡ Сохранить'}</button>
+      </div>
+    </div>`;
+}
+
+ATTRACTIONS.forEach((a,i)=>{
+  const marker = L.marker([a.lat,a.lng], {icon:markerIcon}).addTo(map);
+  marker.bindPopup(buildPopupHTML(a));
+  marker.on('popupopen', (e)=>{
+    const img = e.popup.getElement().querySelector('[data-wiki-img]');
+    loadWikiImage(a.wiki, img);
+  });
+  markersById[a.id] = marker;
+});
+
+function loadWikiImage(title, imgEl){
+  if(!imgEl || imgEl.src.includes('http')) { /* allow refetch on reopen anyway */ }
+  fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`)
+    .then(r=>r.ok?r.json():Promise.reject())
+    .then(data=>{
+      const src = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source);
+      if(src && imgEl) imgEl.src = src;
+      else if(imgEl) imgEl.style.display='none';
+    })
+    .catch(()=>{ if(imgEl) imgEl.style.display='none'; });
+}
+
+/* sidebar list synced with map */
+const mapList = document.getElementById('mapList');
+ATTRACTIONS.forEach((a,i)=>{
+  const row = document.createElement('div');
+  row.className = 'map-list-item';
+  row.dataset.id = a.id;
+  row.innerHTML = `<div class="num">${i+1}</div><div><h4>${a.name}</h4><div class="meta">${a.category} · ${a.price}</div></div>`;
+  row.addEventListener('click', ()=>{
+    map.flyTo([a.lat,a.lng], 16, {duration:.6});
+    markersById[a.id].openPopup();
+    document.querySelectorAll('.map-list-item').forEach(el=>el.classList.remove('active'));
+    row.classList.add('active');
+  });
+  mapList.appendChild(row);
+});
+
+/* =========================================================
+   ATTRACTION CARDS (mirrors map data)
+   ========================================================= */
+const attractionsGrid = document.getElementById('attractionsGrid');
+ATTRACTIONS.forEach(a=>{
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="thumb"><img data-wiki-img="${a.wiki}" alt="${a.name}"></div>
+    <div class="body">
+      <h4>${a.name}</h4>
+      <div class="meta-line">🕒 ${a.hours}</div>
+      <div class="meta-line">📍 ${a.address}</div>
+      <p class="desc">${a.desc}</p>
+      <div class="card-footer">
+        <span class="price-badge">${a.price}</span>
+        <button class="heart-btn ${isFav(a.id)?'active':''}" data-id="${a.id}">♥</button>
+      </div>
+    </div>`;
+  const heart = card.querySelector('.heart-btn');
+  heart.addEventListener('click', ()=>{
+    toggleFav({id:a.id, name:a.name, category:'Достопримечательность'});
+    heart.classList.toggle('active');
+  });
+  card.querySelector('.thumb').addEventListener('click', ()=>{
+    document.getElementById('map-section').scrollIntoView({behavior:'smooth'});
+    setTimeout(()=>{ map.flyTo([a.lat,a.lng],16,{duration:.6}); markersById[a.id].openPopup(); }, 400);
+  });
+  attractionsGrid.appendChild(card);
+  loadWikiImage(a.wiki, card.querySelector('[data-wiki-img]'));
+});
+
+/* =========================================================
+   HOTELS (static preview)
+   ========================================================= */
+const hotelsGrid = document.getElementById('hotelsGrid');
+HOTELS.forEach((h,idx)=>{
+  const id = 'hotel-'+idx;
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="thumb" style="background:linear-gradient(135deg,#e4d4ab,#c96a3c);"><span class="tag">${h.type}</span></div>
+    <div class="body">
+      <h4>${h.name}</h4>
+      <div class="meta-line">📍 ${h.area}</div>
+      <p class="desc">${h.desc}</p>
+      <div class="card-footer">
+        <span class="price-badge">${h.price}</span>
+        <button class="heart-btn ${isFav(id)?'active':''}" data-id="${id}">♥</button>
+      </div>
+    </div>`;
+  card.querySelector('.heart-btn').addEventListener('click', function(){
+    toggleFav({id:id, name:h.name, category:h.type});
+    this.classList.toggle('active');
+  });
+  hotelsGrid.appendChild(card);
+});
+
+/* =========================================================
+   ROUTES
+   ========================================================= */
+const routeTabs = document.getElementById('routeTabs');
+const routePanels = document.getElementById('routePanels');
+Object.keys(ROUTES).forEach((key,i)=>{
+  const tab = document.createElement('button');
+  tab.className = 'route-tab' + (i===0?' active':'');
+  tab.textContent = ROUTES[key].label;
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.route-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.route-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+key).classList.add('active');
+  });
+  routeTabs.appendChild(tab);
+
+  const panel = document.createElement('div');
+  panel.className = 'route-panel' + (i===0?' active':'');
+  panel.id = 'panel-'+key;
+  panel.innerHTML = ROUTES[key].days.map(d=>`
+    <div class="day-block">
+      <h4>${d.title}</h4>
+      <p style="margin:0;color:#5b6a68;font-size:.9rem;">${d.items.join(' · ')}</p>
+    </div>`).join('');
+  routePanels.appendChild(panel);
+});
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+const months = ["Все", ...Array.from(new Set(EVENTS.map(e=>e.month)))];
+const monthFilters = document.getElementById('monthFilters');
+const eventsList = document.getElementById('eventsList');
+
+function renderEvents(filter){
+  eventsList.innerHTML = "";
+  EVENTS.filter(e=> filter==="Все" || e.month===filter).forEach(e=>{
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    row.innerHTML = `
+      <div class="event-date"><strong>${e.date.split(' ')[0]}</strong><span>${e.month}</span></div>
+      <div class="event-body"><h4>${e.title}</h4><p>${e.desc}</p></div>`;
+    eventsList.appendChild(row);
+  });
+}
+months.forEach(m=>{
+  const chip = document.createElement('button');
+  chip.className = 'month-chip' + (m==="Все"?' active':'');
+  chip.textContent = m;
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('.month-chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    renderEvents(m);
+  });
+  monthFilters.appendChild(chip);
+});
+renderEvents("Все");
+
+/* =========================================================
+   TRANSPORT — distance table (computed from real coords)
+   ========================================================= */
+const registan = ATTRACTIONS.find(a=>a.id==='registan');
+const distTableBody = document.querySelector('#distTable tbody');
+ATTRACTIONS.filter(a=>a.id!=='registan').forEach(a=>{
+  const meters = haversine(registan.lat, registan.lng, a.lat, a.lng);
+  const km = (meters/1000).toFixed(2);
+  const walkMin = Math.max(3, Math.round(meters/75)); // ~4.5 км/ч
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${a.name}</td><td>${km} км</td><td>~${walkMin} мин</td>`;
+  distTableBody.appendChild(tr);
+});
+
+/* =========================================================
+   FAVORITES / MY TRIP
+   ========================================================= */
+function renderFavorites(){
+  const list = getFavorites();
+  const favList = document.getElementById('favList');
+  const emptyMsg = document.getElementById('favorites-empty');
+  const actions = document.getElementById('tripActions');
+  favList.innerHTML = "";
+  if(list.length === 0){
+    emptyMsg.style.display = 'block';
+    actions.style.display = 'none';
+    return;
+  }
+  emptyMsg.style.display = 'none';
+  actions.style.display = 'flex';
+  list.forEach(item=>{
+    const row = document.createElement('div');
+    row.className = 'fav-item';
+    row.innerHTML = `<div><div class="cat">${item.category}</div><strong>${item.name}</strong></div><button class="fav-remove" data-id="${item.id}">✕</button>`;
+    row.querySelector('.fav-remove').addEventListener('click', ()=>{
+      saveFavorites(getFavorites().filter(f=>f.id!==item.id));
+      // sync any visible heart buttons
+      document.querySelectorAll(`[data-id="${item.id}"].heart-btn, [data-id="${item.id}"].heart-btn`).forEach(b=>b.classList.remove('active'));
+    });
+    favList.appendChild(row);
+  });
+}
+
+document.getElementById('exportTxt').addEventListener('click', ()=>{
+  const list = getFavorites();
+  const text = "Мой маршрут — Samarkand Tour\n\n" + list.map(i=>`- ${i.name} (${i.category})`).join('\n');
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'moy-marshrut-samarkand.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('printTrip').addEventListener('click', ()=> window.print());
+
+/* =========================================================
+   NAV / MISC
+   ========================================================= */
+document.getElementById('menuToggle').addEventListener('click', ()=>{
+  document.getElementById('navLinks').classList.toggle('open');
+});
+document.querySelectorAll('nav.links a').forEach(a=>a.addEventListener('click', ()=>{
+  document.getElementById('navLinks').classList.remove('open');
+}));
+
+renderFavorites();
+updateFavCount();
+</script>
+</body>
+</html>
